@@ -26,7 +26,7 @@ import { UserCatalogProvider } from "@/contexts/UserCatalogContext";
 import { CashReconcProvider } from "@/contexts/CashReconcContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient();
 

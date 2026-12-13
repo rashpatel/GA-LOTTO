@@ -1,6 +1,19 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Network from "expo-network";
-import TcpSocket from "react-native-tcp-socket";
+import { NativeModules } from "react-native";
+
+type TcpSocketModule = typeof import("react-native-tcp-socket").default;
+
+function loadTcpSocket(): TcpSocketModule {
+  // Loading this module calls `new NativeEventEmitter(...)`. If the native
+  // piece is missing, that throws and closes the app. Check first.
+  if (!NativeModules.TcpSockets) {
+    throw new Error("Wi-Fi transfer is not available in this install. Rebuild the Android app.");
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const loaded = require("react-native-tcp-socket") as { default?: TcpSocketModule } & TcpSocketModule;
+  return loaded.default ?? loaded;
+}
 
 const PORT = 8767;
 
@@ -209,9 +222,10 @@ function httpHtml(body: string): string {
 }
 function http404(): string { return `HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n`; }
 
-let serverInstance: ReturnType<typeof TcpSocket.createServer> | null = null;
+let serverInstance: ReturnType<TcpSocketModule["createServer"]> | null = null;
 
 export async function startWifiServer(): Promise<string> {
+  const TcpSocket = loadTcpSocket();
   if (serverInstance) { try { serverInstance.close(); } catch { /**/ } serverInstance = null; }
   const ip = await Network.getIpAddressAsync();
   return new Promise((resolve, reject) => {

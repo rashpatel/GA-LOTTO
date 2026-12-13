@@ -3,7 +3,11 @@ const { getDefaultConfig } = require("expo/metro-config");
 const config = getDefaultConfig(__dirname);
 
 config.server = config.server || {};
-config.server.publicPath = "/ga-mobile/";
+// Replit serves this app under /ga-mobile/. A standalone Android build must not
+// use that prefix, or the packaged app looks for its code in the wrong place.
+if (process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_EXPO_DEV_DOMAIN) {
+  config.server.publicPath = "/ga-mobile/";
+}
 
 config.server.enhanceMiddleware = (middleware) => {
   return (req, res, next) => {
