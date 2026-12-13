@@ -1,0 +1,18 @@
+kind = "mobile"
+previewPath = "/ga-mobile/"
+title = "GA Scratch Counter"
+version = "1.0.0"
+id = "artifacts/ga-mobile"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/ga-mobile/", "/artifacts/ga-mobile/" ]
+localPort = 18116
+
+[services.development]
+run = "pnpm --filter @workspace/ga-mobile run dev"

@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "GA Scratch Counter",
+    "slug": "ga-mobile",
+    "owner": "rash54",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "ga-mobile",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.gascratch.counter",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/",
+          "asyncRoutes": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow GA Scratch Counter to scan scratch ticket barcodes with your camera."
+        }
+      ],
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "122d5878-b06d-4d83-ab3f-85c97668044f"
+      }
+    }
+  }
+}

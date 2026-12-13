@@ -1,0 +1,38 @@
+# Dependencies — reinstalled fresh on the build server
+node_modules/
+
+# Android local build output
+android/
+
+# Test directories
+__tests__/
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+
+# Git
+.git/
+.gitignore
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local env files
+.env.local
+.env.*.local
+
+# Coverage / debug
+coverage/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
