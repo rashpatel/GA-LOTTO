@@ -1,4 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import gameCatalog from "@/constants/gameCatalog";
+import { BUNDLED_CATALOG_VERSION, masterListGames, mergeBundledGames } from "@/utils/catalogMerge";
 import * as Network from "expo-network";
 import { NativeModules } from "react-native";
 
@@ -63,9 +65,31 @@ async function buildInventoryCSV(): Promise<string> {
   return lines.join("\n");
 }
 
+async function readSavedGames(): Promise<Record<string, { lname?: unknown; lprice?: unknown; lbundle?: unknown; addedAt?: unknown }>> {
+  const [current, legacy] = await Promise.all([
+    AsyncStorage.getItem("ga-scratch-user-catalog-v2"),
+    AsyncStorage.getItem("ga-scratch-user-catalog-v1"),
+  ]);
+  const games: Record<string, { lname?: unknown; lprice?: unknown; lbundle?: unknown; addedAt?: unknown }> = {};
+  for (const raw of [legacy, current]) {
+    if (!raw) continue;
+    try {
+      Object.assign(games, JSON.parse(raw));
+    } catch {}
+  }
+  return games;
+}
+
+async function mergeSavedMasterList(): Promise<void> {
+  const saved = await readSavedGames();
+  const merged = mergeBundledGames(saved as Record<string, import("@/constants/gameCatalog").GameCatalogEntry>, gameCatalog, 0);
+  await AsyncStorage.setItem("ga-scratch-user-catalog-v2", JSON.stringify(merged.games));
+  await AsyncStorage.setItem("ga-scratch-user-catalog-v2-bundled-version", String(BUNDLED_CATALOG_VERSION));
+}
+
 async function buildCatalogCSV(): Promise<string> {
-  const raw = await AsyncStorage.getItem("ga-scratch-user-catalog-v1");
-  const games: Record<string, Record<string, unknown>> = raw ? JSON.parse(raw) : {};
+  const saved = await readSavedGames();
+  const games = masterListGames(saved as Record<string, import("@/constants/gameCatalog").GameCatalogEntry>, gameCatalog);
   const lines = [row("Game ID", "Game Name", "Price", "Bundle", "Added At")];
   for (const [lid, g] of Object.entries(games)) {
     lines.push(row(lid, g.lname, g.lprice, g.lbundle, g.addedAt));
@@ -112,6 +136,7 @@ async function restoreBackup(jsonText: string): Promise<void> {
     if (pairs.length > 0) await AsyncStorage.multiSet(pairs);
     if (toRemove.length > 0) await AsyncStorage.multiRemove(toRemove);
   }
+  await mergeSavedMasterList();
 }
 
 function htmlPage(ip: string): string {

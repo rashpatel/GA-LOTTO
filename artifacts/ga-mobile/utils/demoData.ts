@@ -1,9 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { GameCatalogEntry } from "@/constants/gameCatalog";
+import gameCatalog, { GameCatalogEntry } from "@/constants/gameCatalog";
+import { BUNDLED_CATALOG_VERSION, mergeBundledGames } from "@/utils/catalogMerge";
 import { BookEntry } from "@/contexts/TicketContext";
 
 const PREFIX = "ga";
-const CATALOG_KEY = `${PREFIX}-scratch-user-catalog-v1`;
+const CATALOG_KEY = `${PREFIX}-scratch-user-catalog-v2`;
+const LEGACY_CATALOG_KEY = `${PREFIX}-scratch-user-catalog-v1`;
 const BOOKS_KEY = `${PREFIX}-scratch-sales-v1`;
 const SHIFT_KEY = `${PREFIX}-scratch-counter-shift`;
 
@@ -47,13 +49,15 @@ function buildDemoBooks(): BookEntry[] {
 
 export async function loadDemoData(): Promise<void> {
   const books = buildDemoBooks();
+  const merged = mergeBundledGames(DEMO_GAMES, gameCatalog, 0);
   await Promise.all([
-    AsyncStorage.setItem(CATALOG_KEY, JSON.stringify(DEMO_GAMES)),
+    AsyncStorage.setItem(CATALOG_KEY, JSON.stringify(merged.games)),
+    AsyncStorage.setItem(`${CATALOG_KEY}-bundled-version`, String(BUNDLED_CATALOG_VERSION)),
     AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books)),
     AsyncStorage.setItem(SHIFT_KEY, "1"),
   ]);
 }
 
 export async function clearDemoData(): Promise<void> {
-  await AsyncStorage.multiRemove([CATALOG_KEY, BOOKS_KEY, SHIFT_KEY]);
+  await AsyncStorage.multiRemove([CATALOG_KEY, LEGACY_CATALOG_KEY, `${CATALOG_KEY}-bundled-version`, BOOKS_KEY, SHIFT_KEY]);
 }

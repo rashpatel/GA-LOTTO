@@ -16,7 +16,7 @@
     },
     "updates": {
       "url": "https://u.expo.dev/122d5878-b06d-4d83-ab3f-85c97668044f",
-      "enabled": true,
+      "enabled": false,
       "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0
     },

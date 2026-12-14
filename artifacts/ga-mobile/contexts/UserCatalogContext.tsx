@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import gameCatalog, { GameCatalogEntry, bundleForPrice, findGameCatalogEntry } from "@/constants/gameCatalog";
 import { useStoreState } from "@/contexts/StateContext";
-import { BUNDLED_CATALOG_VERSION, findMergedGame, mergeBundledGames } from "@/utils/catalogMerge";
+import { BUNDLED_CATALOG_VERSION, findMergedGame, masterListGames, mergeBundledGames } from "@/utils/catalogMerge";
 import { fetchGaLotteryGames, toCatalogEntry } from "@/utils/gaLotteryGames";
 
 type UserCatalogContextValue = {
@@ -146,7 +146,7 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
   }, [isLoading, catalogKey]);
 
   const gameCount = useMemo(
-    () => Object.keys({ ...gameCatalog, ...userGames }).filter(lid => /^\d{4,}$/.test(lid)).length,
+    () => Object.keys(masterListGames(userGames, gameCatalog)).filter(lid => /^\d{4,}$/.test(lid)).length,
     [userGames],
   );
 

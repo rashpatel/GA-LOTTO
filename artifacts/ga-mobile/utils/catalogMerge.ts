@@ -35,10 +35,19 @@ export function mergeBundledGames(
   return { games, changed };
 }
 
+export function masterListGames(
+  saved: Record<string, GameCatalogEntry>,
+  bundled: Record<string, GameCatalogEntry>,
+): Record<string, GameCatalogEntry> {
+  // Bundled games stay on the Master List even when an older saved list is present.
+  // A saved copy cannot hide or replace a bundled game.
+  return { ...saved, ...bundled };
+}
+
 export function findMergedGame(
   lid: string,
   saved: Record<string, GameCatalogEntry>,
   bundled: Record<string, GameCatalogEntry>,
 ): GameCatalogEntry | undefined {
-  return saved[lid] ?? bundled[lid];
+  return bundled[lid] ?? saved[lid];
 }

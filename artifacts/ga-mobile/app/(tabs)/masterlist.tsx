@@ -17,6 +17,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import gameCatalog, { GameCatalogEntry, bundleForPrice } from "@/constants/gameCatalog";
+import { CatalogStatusLine } from "@/components/CatalogStatusLine";
+import { masterListGames } from "@/utils/catalogMerge";
 import { useUserCatalog } from "@/contexts/UserCatalogContext";
 import { useColors } from "@/hooks/useColors";
 import { useIsTablet } from "@/hooks/useIsTablet";
@@ -87,7 +89,7 @@ export default function MasterlistScreen() {
   const [addSaving, setAddSaving] = useState(false);
 
   const masterlist = useMemo(() => {
-    const combined = { ...gameCatalog, ...userGames };
+    const combined = masterListGames(userGames, gameCatalog);
     return Object.values(combined)
       .filter(g => /^\d{4,}$/.test(String(g.lid)))
       .sort((a, b) => {
@@ -160,7 +162,7 @@ export default function MasterlistScreen() {
     const lprice = parseFloat(newPrice);
     const lbundle = parseInt(newBundle, 10);
     if (!lid) { Alert.alert("Game ID required", "Enter a game number (e.g. 1234)"); return; }
-    const allGames = { ...gameCatalog, ...userGames };
+    const allGames = masterListGames(userGames, gameCatalog);
     if (allGames[lid]) { Alert.alert("Already exists", `Game ${lid} is already in the masterlist.`); return; }
     if (!lname) { Alert.alert("Name required"); return; }
     if (isNaN(lprice) || lprice <= 0) { Alert.alert("Invalid price", "Enter a valid price like 1, 5, 10, 20"); return; }
@@ -183,7 +185,10 @@ export default function MasterlistScreen() {
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, fs.title, { color: colors.foreground }]}>Masterlist</Text>
           <Text style={[styles.sub, fs.sub, { color: colors.mutedForeground }]}>
-            {`${masterlist.length} games · ${Object.keys(userGames).length} from GA website · tap row to view`}
+            {`${masterlist.length} games · tap row to view`}
+          </Text>
+          <Text style={[styles.sub, fs.sub, { color: colors.foreground }]}>
+            New games include 1919, 1929, 1927, 1852, 1914, 1915, 1916, 1917, 1918
           </Text>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -234,6 +239,8 @@ export default function MasterlistScreen() {
           </Pressable>
         </View>
       </View>
+
+      <CatalogStatusLine />
 
       {/* Table */}
       <ScrollView horizontal showsHorizontalScrollIndicator style={{ flex: 1 }}>
