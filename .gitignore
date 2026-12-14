@@ -1,0 +1,10 @@
+*.zip
+ga-lotto-source.zip
+
+# Installed packages and local Expo output
+node_modules/
+.expo/
+dist/
+*.tsbuildinfo
+.env
+.env*.local
