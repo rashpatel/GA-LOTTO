@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { GameCatalogEntry, bundleForPrice, findGameCatalogEntry } from "@/constants/gameCatalog";
+import gameCatalog, { GameCatalogEntry, bundleForPrice, findGameCatalogEntry } from "@/constants/gameCatalog";
 import { useStoreState } from "@/contexts/StateContext";
+import { BUNDLED_CATALOG_VERSION, findMergedGame, mergeBundledGames } from "@/utils/catalogMerge";
 import { fetchGaLotteryGames, toCatalogEntry } from "@/utils/gaLotteryGames";
 
 type UserCatalogContextValue = {
@@ -13,6 +14,8 @@ type UserCatalogContextValue = {
   clearUserCatalog: () => Promise<void>;
   findGame: (lid: string) => GameCatalogEntry | undefined;
   syncFromGALottery: () => Promise<number>;
+  gameCount: number;
+  lastSyncText: string;
 };
 
 const UserCatalogContext = createContext<UserCatalogContextValue | undefined>(undefined);
@@ -25,30 +28,43 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
 
   const [userGames, setUserGames] = useState<Record<string, GameCatalogEntry>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [lastSyncText, setLastSyncText] = useState("Sync: not checked yet");
+  const versionKey = `${catalogKey}-bundled-version`;
+  const syncKey = `${catalogKey}-last-sync`;
 
   useEffect(() => {
     let mounted = true;
     setIsLoading(true);
     setUserGames({});
-    AsyncStorage.getItem(catalogKey).then(async raw => {
+    Promise.all([
+      AsyncStorage.getItem(catalogKey),
+      AsyncStorage.getItem(`${stateCode.toLowerCase()}-scratch-user-catalog-v1`),
+      AsyncStorage.getItem(versionKey),
+      AsyncStorage.getItem(syncKey),
+    ]).then(async ([raw, legacyRaw, versionRaw, syncRaw]) => {
       if (!mounted) return;
-      if (raw) {
+      const cleaned: Record<string, GameCatalogEntry> = {};
+      for (const source of [legacyRaw, raw]) {
+        if (!source) continue;
         try {
-          const parsed = JSON.parse(raw) as Record<string, GameCatalogEntry>;
-          const cleaned: Record<string, GameCatalogEntry> = {};
+          const parsed = JSON.parse(source) as Record<string, GameCatalogEntry>;
           for (const [lid, entry] of Object.entries(parsed)) {
-            if (/^\d{4,}$/.test(lid)) cleaned[lid] = entry;
-          }
-          setUserGames(cleaned);
-          if (Object.keys(cleaned).length !== Object.keys(parsed).length) {
-            await AsyncStorage.setItem(catalogKey, JSON.stringify(cleaned));
+            if (/^\d{4,}$/.test(lid) && entry) cleaned[lid] = entry;
           }
         } catch {}
       }
+      const savedVersion = Number(versionRaw ?? "0") || 0;
+      const merged = mergeBundledGames(cleaned, gameCatalog, savedVersion);
+      setUserGames(merged.games);
+      if (merged.changed || savedVersion < BUNDLED_CATALOG_VERSION) {
+        await AsyncStorage.setItem(catalogKey, JSON.stringify(merged.games));
+        await AsyncStorage.setItem(versionKey, String(BUNDLED_CATALOG_VERSION));
+      }
+      if (syncRaw) setLastSyncText(syncRaw);
       setIsLoading(false);
     });
     return () => { mounted = false; };
-  }, [catalogKey]);
+  }, [catalogKey, stateCode, versionKey, syncKey]);
 
   const persist = useCallback(async (games: Record<string, GameCatalogEntry>) => {
     setUserGames(games);
@@ -66,11 +82,23 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
   }, [userGames, persist]);
 
   const findGame = useCallback((lid: string): GameCatalogEntry | undefined => {
-    return userGames[lid] ?? findGameCatalogEntry(lid);
+    return findMergedGame(lid, userGames, gameCatalog);
   }, [userGames]);
 
+  const rememberSync = useCallback(async (text: string) => {
+    setLastSyncText(text);
+    await AsyncStorage.setItem(syncKey, text);
+  }, [syncKey]);
+
   const syncFromGALottery = useCallback(async (): Promise<number> => {
-    const rawGames = await fetchGaLotteryGames();
+    let rawGames;
+    try {
+      rawGames = await fetchGaLotteryGames();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not reach GA Lottery";
+      await rememberSync(`Sync failed: ${message}`);
+      throw error;
+    }
     const current = { ...userGames };
     let added = 0;
     let changed = false;
@@ -99,12 +127,15 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
     }
 
     if (changed) await persist(current);
+    await rememberSync(added > 0 ? `Sync: added ${added} new game${added === 1 ? "" : "s"}` : "Sync: already up to date");
     return added;
-  }, [userGames, persist]);
+  }, [userGames, persist, rememberSync]);
 
   const clearUserCatalog = useCallback(async () => {
-    setUserGames({});
-    await AsyncStorage.removeItem(catalogKeyRef.current);
+    const merged = mergeBundledGames({}, gameCatalog, 0);
+    setUserGames(merged.games);
+    await AsyncStorage.setItem(catalogKeyRef.current, JSON.stringify(merged.games));
+    await AsyncStorage.setItem(`${catalogKeyRef.current}-bundled-version`, String(BUNDLED_CATALOG_VERSION));
   }, []);
 
   const syncRef = useRef(syncFromGALottery);
@@ -114,9 +145,14 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
     syncRef.current().catch(() => {});
   }, [isLoading, catalogKey]);
 
+  const gameCount = useMemo(
+    () => Object.keys({ ...gameCatalog, ...userGames }).filter(lid => /^\d{4,}$/.test(lid)).length,
+    [userGames],
+  );
+
   const value = useMemo(
-    () => ({ userGames, isLoading, addUserGame, removeUserGame, clearUserCatalog, findGame, syncFromGALottery }),
-    [userGames, isLoading, addUserGame, removeUserGame, clearUserCatalog, findGame, syncFromGALottery],
+    () => ({ userGames, isLoading, addUserGame, removeUserGame, clearUserCatalog, findGame, syncFromGALottery, gameCount, lastSyncText }),
+    [userGames, isLoading, addUserGame, removeUserGame, clearUserCatalog, findGame, syncFromGALottery, gameCount, lastSyncText],
   );
 
   return <UserCatalogContext.Provider value={value}>{children}</UserCatalogContext.Provider>;

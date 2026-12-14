@@ -25,6 +25,7 @@ import type { ShiftNumber } from "@/contexts/TicketContext";
 import { useUserCatalog, makeGameEntry } from "@/contexts/UserCatalogContext";
 import { useColors } from "@/hooks/useColors";
 import { useIsTablet } from "@/hooks/useIsTablet";
+import { CatalogStatusLine } from "@/components/CatalogStatusLine";
 
 export default function ScanScreen() {
   const router = useRouter();
@@ -1216,6 +1217,8 @@ export default function ScanScreen() {
           </View>
         </View>
       </Modal>
+
+      <CatalogStatusLine />
 
     </ScrollView>
 

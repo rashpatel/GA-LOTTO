@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -23,6 +22,8 @@ import { MANAGER_PIN as DEFAULT_PIN } from "@/constants/managerPin";
 import { useSettingsAuth } from "@/contexts/SettingsAuthContext";
 import { useLockTimeout, LOCK_TIMEOUT_OPTIONS } from "@/contexts/LockTimeoutContext";
 import { useUserCatalog } from "@/contexts/UserCatalogContext";
+import { CatalogStatusLine } from "@/components/CatalogStatusLine";
+import { BUILD_LABEL } from "@/utils/catalogMerge";
 import { useColors } from "@/hooks/useColors";
 import { useIsTablet } from "@/hooks/useIsTablet";
 import { getEmailConfig, getServerDomain, saveEmailConfig } from "@/utils/managerEmail";
@@ -35,7 +36,7 @@ import { useTrial } from "@/contexts/TrialContext";
 import { startWifiServer, stopWifiServer } from "@/utils/wifiServer";
 import { getUpdateLog, clearUpdateLog, runOTACheck, type UpdateLogEntry } from "@/utils/updateLog";
 
-const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
+const APP_VERSION = BUILD_LABEL;
 
 export default function SettingsScreen() {
   const colors = useColors();
@@ -894,6 +895,8 @@ export default function SettingsScreen() {
           />
           <Divider colors={colors} />
           <InfoRow label="Version" value={APP_VERSION} colors={colors} fs={fs} />
+          <Divider colors={colors} />
+          <CatalogStatusLine />
           <Divider colors={colors} />
           <InfoRow label="Platform" value={Platform.OS} colors={colors} fs={fs} />
           <Divider colors={colors} />

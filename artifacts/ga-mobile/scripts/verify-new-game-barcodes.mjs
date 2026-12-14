@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
-import { findGameCatalogEntry } from "../constants/gameCatalog.ts";
+import gameCatalog, { findGameCatalogEntry } from "../constants/gameCatalog.ts";
 import { parseBarcode } from "../utils/barcodeParser.ts";
+import { findMergedGame, mergeBundledGames } from "../utils/catalogMerge.ts";
 import { gamesFromInstantList } from "../utils/gaLotteryGames.ts";
 
 // Values decoded from GA_new_games_test.pdf. Layout is the Georgia book barcode:
@@ -39,17 +40,29 @@ const expected = {
   "1918": { lname: "100X Merry MONEY", lprice: 20, lbundle: 15, ltop: 2000000 },
 };
 
+// Old phones keep a saved list that stopped before these games.
+const oldSavedList = {
+  "1902": { lid: "1902", lname: "KICK 'n CASH", lprice: 2, lbundle: 200 },
+  "1897": { lid: "1897", lname: "BONUS STAR MILLIONS", lprice: 10, lbundle: 50 },
+};
+assert.equal(findMergedGame("1919", oldSavedList, {}), undefined);
+
+const merged = mergeBundledGames(oldSavedList, gameCatalog, 0);
+assert.equal(merged.changed, true);
+assert.equal(merged.games["1902"].lname, "KICK 'n CASH");
+
 for (const [barcode, gameId, pack, serial] of scans) {
   const parsed = parseBarcode(barcode);
   assert.equal(parsed.gameId, gameId);
   assert.equal(parsed.instId, pack);
   assert.equal(String(parsed.serialNo).padStart(3, "0"), serial);
-  const game = findGameCatalogEntry(parsed.gameId);
-  assert.ok(game, `game ${gameId} missing from the catalog`);
+  const game = findMergedGame(parsed.gameId, merged.games, gameCatalog);
+  assert.ok(game, `game ${gameId} missing after merging the old saved list`);
   assert.deepEqual(
     { lname: game.lname, lprice: game.lprice, lbundle: game.lbundle, ltop: game.ltop },
     expected[gameId],
   );
+  assert.ok(findGameCatalogEntry(parsed.gameId));
 }
 
 const mapped = gamesFromInstantList({
