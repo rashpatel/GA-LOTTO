@@ -44,6 +44,26 @@ export function masterListGames(
   return { ...saved, ...bundled };
 }
 
+export function gamesMissingFrom(
+  before: Record<string, GameCatalogEntry>,
+  after: Record<string, GameCatalogEntry>,
+): GameCatalogEntry[] {
+  return Object.values(after)
+    .filter(game => /^\d{4,}$/.test(game.lid) && !before[game.lid])
+    .sort((a, b) => Number(b.lid) - Number(a.lid));
+}
+
+export function formatSyncMessage(
+  added: GameCatalogEntry[],
+  total: number,
+): string {
+  if (added.length === 0) return `No new games, list is up to date. ${total} games total`;
+  const summary = `${added.length} new game${added.length === 1 ? "" : "s"} added, ${total} games total`;
+  if (added.length > 12) return summary;
+  const names = added.map(game => `${game.lid} ${game.lname}`).join(", ");
+  return `${summary}. New games: ${names}`;
+}
+
 export function findMergedGame(
   lid: string,
   saved: Record<string, GameCatalogEntry>,

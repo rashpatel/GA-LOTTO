@@ -45,11 +45,11 @@ export default function MasterlistScreen() {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const added = await syncFromGALottery();
-      Alert.alert("Sync Complete", added > 0 ? `Added ${added} new games from GA Lottery website.` : "Already up to date.");
+      const message = await syncFromGALottery();
+      Alert.alert("Sync Complete", message);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
-      Alert.alert("Sync Failed", e instanceof Error ? e.message : "Could not reach GA Lottery website.");
+      Alert.alert("Sync Failed", `Sync failed: ${e instanceof Error ? e.message : "Could not reach GA Lottery"}`);
     } finally {
       setSyncing(false);
     }

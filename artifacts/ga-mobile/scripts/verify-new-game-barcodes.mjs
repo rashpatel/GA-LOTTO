@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import gameCatalog, { findGameCatalogEntry } from "../constants/gameCatalog.ts";
 import { parseBarcode } from "../utils/barcodeParser.ts";
-import { findMergedGame, masterListGames, mergeBundledGames } from "../utils/catalogMerge.ts";
+import { findMergedGame, formatSyncMessage, gamesMissingFrom, masterListGames, mergeBundledGames } from "../utils/catalogMerge.ts";
 import { gamesFromInstantList } from "../utils/gaLotteryGames.ts";
 
 // Values decoded from GA_new_games_test.pdf. Layout is the Georgia book barcode:
@@ -50,6 +50,23 @@ assert.equal(findMergedGame("1919", oldSavedList, {}), undefined);
 const merged = mergeBundledGames(oldSavedList, gameCatalog, 0);
 assert.equal(merged.changed, true);
 assert.equal(merged.games["1902"].lname, "KICK 'n CASH");
+const savedWithOlderGames = { ...gameCatalog };
+for (const gameId of ["1919", "1929", "1927", "1852", "1914", "1915", "1916", "1917", "1918"]) {
+  delete savedWithOlderGames[gameId];
+}
+const mergedOldPhone = mergeBundledGames(savedWithOlderGames, gameCatalog, 0);
+const addedOnOldPhone = gamesMissingFrom(savedWithOlderGames, masterListGames(mergedOldPhone.games, gameCatalog));
+assert.equal(addedOnOldPhone.length, 9);
+const oldPhoneMessage = formatSyncMessage(addedOnOldPhone, Object.keys(masterListGames(mergedOldPhone.games, gameCatalog)).length);
+assert.match(oldPhoneMessage, /^9 new games added, \d+ games total\. New games: /);
+for (const gameId of ["1919", "1929", "1927", "1852", "1914", "1915", "1916", "1917", "1918"]) {
+  assert.match(oldPhoneMessage, new RegExp(gameId));
+}
+assert.equal(
+  formatSyncMessage([], 299),
+  "No new games, list is up to date. 299 games total",
+);
+
 const masterList = masterListGames(oldSavedList, gameCatalog);
 for (const gameId of ["1919", "1929", "1927", "1852", "1914", "1915", "1916", "1917", "1918"]) {
   assert.ok(masterList[gameId], `master list is missing game ${gameId}`);

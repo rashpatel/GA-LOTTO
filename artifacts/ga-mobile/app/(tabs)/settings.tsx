@@ -281,21 +281,17 @@ export default function SettingsScreen() {
     setSyncing(true);
     setSyncMsg(null);
     try {
-      const added = await syncFromGALottery();
+      const message = await syncFromGALottery();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSyncSuccess(true);
-      setSyncMsg(
-        added > 0
-          ? `Added ${added} new game${added === 1 ? "" : "s"} from GA Lottery`
-          : "Already up to date"
-      );
-    } catch {
+      setSyncMsg(message);
+    } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setSyncSuccess(false);
-      setSyncMsg("Could not reach GA Lottery — check your internet connection");
+      const detail = error instanceof Error ? error.message : "Could not reach GA Lottery";
+      setSyncMsg(`Sync failed: ${detail}`);
     } finally {
       setSyncing(false);
-      setTimeout(() => setSyncMsg(null), 5000);
     }
   };
 
