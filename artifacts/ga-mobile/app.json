@@ -46,7 +46,8 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-updates"
+      "expo-updates",
+      "./plugins/withInstallableApkSigning"
     ],
     "experiments": {
       "typedRoutes": true,
