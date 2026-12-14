@@ -96,6 +96,32 @@ export function applyOfficialGames(
   return { games, changed };
 }
 
+export function syncCatalog(
+  saved: Record<string, GameCatalogEntry>,
+  bundled: Record<string, GameCatalogEntry>,
+  fetched: { lid: string; lname: string; lprice: number; lbundle: number; ltop?: number; addedAt?: string }[],
+): { games: Record<string, GameCatalogEntry>; added: GameCatalogEntry[]; total: number; message: string } {
+  // Keep every bundled game and every saved game. A fetched list can add or update.
+  // It cannot remove a game that the phone already has.
+  const before = masterListGames(saved, bundled);
+  const merged = { ...saved };
+  for (const [lid, entry] of Object.entries(bundled)) {
+    if (!merged[lid]) merged[lid] = { ...entry };
+  }
+  const applied = applyOfficialGames(merged, fetched);
+  const games = { ...applied.games };
+  for (const [lid, entry] of Object.entries(bundled)) {
+    if (!games[lid]) games[lid] = { ...entry };
+  }
+  for (const [lid, entry] of Object.entries(saved)) {
+    if (!games[lid]) games[lid] = { ...entry };
+  }
+  const after = masterListGames(games, bundled);
+  const added = gamesMissingFrom(before, after);
+  const total = Object.keys(after).filter(lid => /^\d{4,}$/.test(lid)).length;
+  return { games, added, total, message: formatSyncMessage(added, total) };
+}
+
 export function findMergedGame(
   lid: string,
   saved: Record<string, GameCatalogEntry>,

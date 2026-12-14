@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import gameCatalog from "../constants/gameCatalog.ts";
-import { applyOfficialGames, formatSyncMessage, gamesMissingFrom, masterListGames } from "../utils/catalogMerge.ts";
+import { applyOfficialGames, formatSyncMessage, gamesMissingFrom, masterListGames, syncCatalog } from "../utils/catalogMerge.ts";
 import {
   MIN_TRUSTED_GAMES,
   acceptGameList,
@@ -133,5 +133,21 @@ await assert.rejects(
 );
 const live = await fetchGaLotteryGames(fakeFetch(page, JSON.stringify(trustedList())));
 assert.equal(live.length, MIN_TRUSTED_GAMES);
+
+const nine = ["1919", "1929", "1927", "1852", "1914", "1915", "1916", "1917", "1918"];
+const bundledWithNewGames = { ...gameCatalog };
+const oldSaved = { ...gameCatalog, "1880": { lid: "1880", lname: "SAVED ONLY", lprice: 2, lbundle: 150 } };
+for (const gameId of nine) delete oldSaved[gameId];
+const staleFetch = Object.values(gameCatalog)
+  .filter(game => !nine.includes(game.lid))
+  .map(game => ({ lid: game.lid, lname: game.lname, lprice: game.lprice, lbundle: game.lbundle, ltop: game.ltop }));
+const staleSync = syncCatalog(oldSaved, bundledWithNewGames, staleFetch);
+for (const gameId of nine) {
+  assert.ok(staleSync.games[gameId], `sync dropped bundled game ${gameId}`);
+  assert.ok(masterListGames(staleSync.games, bundledWithNewGames)[gameId], `master list lost game ${gameId}`);
+}
+assert.equal(staleSync.added.length, 0);
+assert.equal(staleSync.message, `No new games, list is up to date. ${staleSync.total} games total`);
+assert.equal(staleSync.games["1880"].lname, "SAVED ONLY");
 
 console.log("Game sync safety checks passed.");

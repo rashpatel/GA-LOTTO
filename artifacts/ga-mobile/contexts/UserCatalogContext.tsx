@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import gameCatalog, { GameCatalogEntry, bundleForPrice } from "@/constants/gameCatalog";
 import { useStoreState } from "@/contexts/StateContext";
-import { BUNDLED_CATALOG_VERSION, applyOfficialGames, findMergedGame, formatSyncMessage, gamesMissingFrom, masterListGames, mergeBundledGames } from "@/utils/catalogMerge";
+import { BUNDLED_CATALOG_VERSION, findMergedGame, formatSyncMessage, gamesMissingFrom, masterListGames, mergeBundledGames, syncCatalog } from "@/utils/catalogMerge";
 import { fetchGaLotteryGames, toCatalogEntry } from "@/utils/gaLotteryGames";
 
 type UserCatalogContextValue = {
@@ -108,14 +108,14 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
       await rememberSync(`Sync failed: ${message}`);
       throw error;
     }
-    const before = masterListGames(userGames, gameCatalog);
-    const applied = applyOfficialGames(userGames, rawGames.map(game => toCatalogEntry(game, userGames[game.lid]?.addedAt)));
-    if (applied.changed) await persist(applied.games);
-    const after = masterListGames(applied.changed ? applied.games : userGames, gameCatalog);
-    const added = gamesMissingFrom(before, after);
-    const message = formatSyncMessage(added, Object.keys(after).filter(lid => /^\d{4,}$/.test(lid)).length);
-    await rememberSync(message);
-    return message;
+    const synced = syncCatalog(
+      userGames,
+      gameCatalog,
+      rawGames.map(game => toCatalogEntry(game, userGames[game.lid]?.addedAt)),
+    );
+    await persist(synced.games);
+    await rememberSync(synced.message);
+    return synced.message;
   }, [userGames, persist, rememberSync]);
 
   const clearUserCatalog = useCallback(async () => {

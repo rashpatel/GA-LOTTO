@@ -98,12 +98,7 @@ export default function MasterlistScreen() {
     const combined = masterListGames(userGames, gameCatalog);
     return Object.values(combined)
       .filter(g => /^\d{4,}$/.test(String(g.lid)))
-      .sort((a, b) => {
-        const aSync = !!userGames[a.lid];
-        const bSync = !!userGames[b.lid];
-        if (aSync !== bSync) return aSync ? -1 : 1;
-        return Number(b.lid) - Number(a.lid);
-      });
+      .sort((a, b) => Number(b.lid) - Number(a.lid));
   }, [userGames]);
 
   const openRecord = (game: GameCatalogEntry, idx: number) => {
@@ -215,8 +210,25 @@ export default function MasterlistScreen() {
               : <Feather name="refresh-cw" size={18} color="#fff" />
             }
             <Text style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>
-              {syncing ? "Syncing…" : "Sync games"}
+              {syncing ? "Syncing…" : "Sync GA"}
             </Text>
+          </Pressable>
+          <Pressable
+            onPress={handleSync}
+            disabled={syncing}
+            accessibilityRole="button"
+            accessibilityLabel="Recycle"
+            style={({ pressed }) => [{
+              alignItems: "center", justifyContent: "center",
+              backgroundColor: syncing ? "#6b7280" : colors.primary,
+              paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8,
+              opacity: pressed ? 0.7 : 1,
+            }]}
+          >
+            {syncing
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Feather name="refresh-cw" size={18} color="#fff" />
+            }
           </Pressable>
           <Pressable
             onPress={openAddModal}
