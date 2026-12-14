@@ -41,15 +41,21 @@ export default function MasterlistScreen() {
 
   const [syncing, setSyncing] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const handleSync = async () => {
+    if (syncing) return;
     setSyncing(true);
     try {
       const message = await syncFromGALottery();
+      setSyncNotice(message);
       Alert.alert("Sync Complete", message);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
-      Alert.alert("Sync Failed", `Sync failed: ${e instanceof Error ? e.message : "Could not reach GA Lottery"}`);
+      const detail = e instanceof Error ? e.message : "Could not reach GA Lottery";
+      const message = detail.startsWith("Sync failed:") ? detail : `Sync failed: ${detail}`;
+      setSyncNotice(message);
+      Alert.alert("Sync Failed", message);
     } finally {
       setSyncing(false);
     }
@@ -181,8 +187,8 @@ export default function MasterlistScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 80 }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.header, { flexWrap: "wrap" }]}>
+        <View style={{ flex: 1, minWidth: 140 }}>
           <Text style={[styles.title, fs.title, { color: colors.foreground }]}>Masterlist</Text>
           <Text style={[styles.sub, fs.sub, { color: colors.mutedForeground }]}>
             {`${masterlist.length} games · tap row to view`}
@@ -195,6 +201,8 @@ export default function MasterlistScreen() {
           <Pressable
             onPress={handleSync}
             disabled={syncing}
+            accessibilityRole="button"
+            accessibilityLabel="Sync games"
             style={({ pressed }) => [{
               flexDirection: "row", alignItems: "center", gap: 6,
               backgroundColor: syncing ? "#6b7280" : colors.primary,
@@ -204,10 +212,10 @@ export default function MasterlistScreen() {
           >
             {syncing
               ? <ActivityIndicator size="small" color="#fff" />
-              : <Feather name="refresh-cw" size={14} color="#fff" />
+              : <Feather name="refresh-cw" size={18} color="#fff" />
             }
             <Text style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>
-              {syncing ? "Syncing…" : "Sync GA"}
+              {syncing ? "Syncing…" : "Sync games"}
             </Text>
           </Pressable>
           <Pressable
@@ -241,6 +249,11 @@ export default function MasterlistScreen() {
       </View>
 
       <CatalogStatusLine />
+      {syncNotice ? (
+        <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 13, color: colors.foreground, marginBottom: 8 }}>
+          {syncNotice}
+        </Text>
+      ) : null}
 
       {/* Table */}
       <ScrollView horizontal showsHorizontalScrollIndicator style={{ flex: 1 }}>
