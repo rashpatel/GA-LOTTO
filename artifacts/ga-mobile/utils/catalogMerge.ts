@@ -64,6 +64,38 @@ export function formatSyncMessage(
   return `${summary}. New games: ${names}`;
 }
 
+export function applyOfficialGames(
+  saved: Record<string, GameCatalogEntry>,
+  fetched: { lid: string; lname: string; lprice: number; lbundle: number; ltop?: number; addedAt?: string }[],
+): { games: Record<string, GameCatalogEntry>; changed: boolean } {
+  // Sync may add a game or update its details. It never removes a saved game.
+  const games = { ...saved };
+  let changed = false;
+  for (const game of fetched) {
+    const existing = games[game.lid];
+    const ltop = game.ltop ?? existing?.ltop;
+    if (
+      existing
+      && existing.lname === game.lname
+      && existing.lprice === game.lprice
+      && existing.lbundle === game.lbundle
+      && existing.ltop === ltop
+    ) {
+      continue;
+    }
+    games[game.lid] = {
+      lid: game.lid,
+      lname: game.lname,
+      lprice: game.lprice,
+      lbundle: game.lbundle,
+      ltop,
+      addedAt: existing?.addedAt ?? game.addedAt,
+    };
+    changed = true;
+  }
+  return { games, changed };
+}
+
 export function findMergedGame(
   lid: string,
   saved: Record<string, GameCatalogEntry>,

@@ -18,6 +18,7 @@
     "serve": "node server/serve.js",
     "test:invoice-matching": "node --experimental-strip-types scripts/verify-invoice-matching.mjs",
     "test:new-games": "node --experimental-strip-types --import ./scripts/register-alias.mjs scripts/verify-new-game-barcodes.mjs",
+    "test:sync-safety": "node --experimental-strip-types --import ./scripts/register-alias.mjs scripts/verify-sync-safety.mjs",
     "test:report-scan": "node --experimental-strip-types scripts/verify-report-scan.mjs",
     "test:server-status": "node --experimental-strip-types scripts/verify-server-status.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

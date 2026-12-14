@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import gameCatalog, { GameCatalogEntry, bundleForPrice, findGameCatalogEntry } from "@/constants/gameCatalog";
+import gameCatalog, { GameCatalogEntry, bundleForPrice } from "@/constants/gameCatalog";
 import { useStoreState } from "@/contexts/StateContext";
-import { BUNDLED_CATALOG_VERSION, findMergedGame, formatSyncMessage, gamesMissingFrom, masterListGames, mergeBundledGames } from "@/utils/catalogMerge";
+import { BUNDLED_CATALOG_VERSION, applyOfficialGames, findMergedGame, formatSyncMessage, gamesMissingFrom, masterListGames, mergeBundledGames } from "@/utils/catalogMerge";
 import { fetchGaLotteryGames, toCatalogEntry } from "@/utils/gaLotteryGames";
 
 type UserCatalogContextValue = {
@@ -109,32 +109,9 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
       throw error;
     }
     const before = masterListGames(userGames, gameCatalog);
-    const current = { ...userGames };
-    let changed = false;
-    for (const game of rawGames) {
-      const builtIn = findGameCatalogEntry(game.lid);
-      const existing = current[game.lid];
-      const sameAsBuiltIn = !!builtIn
-        && builtIn.lname === game.lname
-        && builtIn.lprice === game.lprice
-        && builtIn.lbundle === game.lbundle
-        && builtIn.ltop === game.ltop;
-      if (sameAsBuiltIn && !existing) continue;
-      const next = toCatalogEntry(game, existing?.addedAt ?? builtIn?.addedAt);
-      if (
-        !existing
-        || existing.lname !== next.lname
-        || existing.lprice !== next.lprice
-        || existing.lbundle !== next.lbundle
-        || existing.ltop !== next.ltop
-      ) {
-        current[game.lid] = next;
-        changed = true;
-      }
-    }
-
-    if (changed) await persist(current);
-    const after = masterListGames(changed ? current : userGames, gameCatalog);
+    const applied = applyOfficialGames(userGames, rawGames.map(game => toCatalogEntry(game, userGames[game.lid]?.addedAt)));
+    if (applied.changed) await persist(applied.games);
+    const after = masterListGames(applied.changed ? applied.games : userGames, gameCatalog);
     const added = gamesMissingFrom(before, after);
     const message = formatSyncMessage(added, Object.keys(after).filter(lid => /^\d{4,}$/.test(lid)).length);
     await rememberSync(message);
