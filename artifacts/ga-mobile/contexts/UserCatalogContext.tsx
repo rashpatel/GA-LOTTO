@@ -3,14 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { GameCatalogEntry, bundleForPrice, findGameCatalogEntry } from "@/constants/gameCatalog";
 import { useStoreState } from "@/contexts/StateContext";
-import { getServerDomain } from "@/utils/managerEmail";
-
-type GALotteryGame = {
-  gameNumber: string | number;
-  gameName: string;
-  pricePoint: number;
-  status: string;
-};
+import { fetchGaLotteryGames, toCatalogEntry } from "@/utils/gaLotteryGames";
 
 type UserCatalogContextValue = {
   userGames: Record<string, GameCatalogEntry>;
@@ -73,56 +66,39 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
   }, [userGames, persist]);
 
   const findGame = useCallback((lid: string): GameCatalogEntry | undefined => {
-    return findGameCatalogEntry(lid) ?? userGames[lid];
+    return userGames[lid] ?? findGameCatalogEntry(lid);
   }, [userGames]);
 
   const syncFromGALottery = useCallback(async (): Promise<number> => {
-    let rawGames: { lid: string; lname: string; lprice: number }[] = [];
-
-    const serverDomain = await getServerDomain();
-    if (serverDomain) {
-      const proxyRes = await fetch(`https://${serverDomain}/api/ga-lottery-sync`);
-      if (proxyRes.ok) {
-        const json = await proxyRes.json() as { games: { lid: string; lname: string; lprice: number }[] };
-        rawGames = json.games ?? [];
-      }
-    }
-
-    if (rawGames.length === 0) {
-      const res = await fetch(
-        "https://www.galottery.com/en-us/scratch-offs.html",
-        { headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0" } }
-      );
-      if (!res.ok) throw new Error(`GA Lottery fetch error: ${res.status}`);
-      const html = await res.text();
-      const gamePattern = /"gameNumber"\s*:\s*"?(\d+)"?[^}]*"gameName"\s*:\s*"([^"]+)"[^}]*"pricePoint"\s*:\s*(\d+)/g;
-      let match;
-      while ((match = gamePattern.exec(html)) !== null) {
-        const lid = String(match[1]);
-        const lname = match[2];
-        const lprice = Math.round(Number(match[3]) / 100);
-        if (lprice >= 1) rawGames.push({ lid, lname, lprice });
-      }
-    }
-
+    const rawGames = await fetchGaLotteryGames();
     const current = { ...userGames };
     let added = 0;
-    for (const { lid, lname, lprice } of rawGames) {
-      const isNew = !findGameCatalogEntry(lid) && !current[lid];
-      if (isNew) added++;
-      const existingAddedAt = current[lid]?.addedAt;
-      current[lid] = {
-        lid,
-        lname,
-        lprice,
-        lbundle: bundleForPrice(lprice),
-        addedAt: existingAddedAt ?? new Date().toISOString(),
-      };
+    let changed = false;
+    for (const game of rawGames) {
+      const builtIn = findGameCatalogEntry(game.lid);
+      const existing = current[game.lid];
+      const known = builtIn ?? existing;
+      if (!known) added++;
+      const sameAsBuiltIn = !!builtIn
+        && builtIn.lname === game.lname
+        && builtIn.lprice === game.lprice
+        && builtIn.lbundle === game.lbundle
+        && builtIn.ltop === game.ltop;
+      if (sameAsBuiltIn && !existing) continue;
+      const next = toCatalogEntry(game, existing?.addedAt ?? builtIn?.addedAt);
+      if (
+        !existing
+        || existing.lname !== next.lname
+        || existing.lprice !== next.lprice
+        || existing.lbundle !== next.lbundle
+        || existing.ltop !== next.ltop
+      ) {
+        current[game.lid] = next;
+        changed = true;
+      }
     }
 
-    if (Object.keys(current).length > Object.keys(userGames).length || added > 0) {
-      await persist(current);
-    }
+    if (changed) await persist(current);
     return added;
   }, [userGames, persist]);
 
@@ -130,6 +106,13 @@ export function UserCatalogProvider({ children }: { children: React.ReactNode })
     setUserGames({});
     await AsyncStorage.removeItem(catalogKeyRef.current);
   }, []);
+
+  const syncRef = useRef(syncFromGALottery);
+  syncRef.current = syncFromGALottery;
+  useEffect(() => {
+    if (isLoading) return;
+    syncRef.current().catch(() => {});
+  }, [isLoading, catalogKey]);
 
   const value = useMemo(
     () => ({ userGames, isLoading, addUserGame, removeUserGame, clearUserCatalog, findGame, syncFromGALottery }),
@@ -145,6 +128,6 @@ export function useUserCatalog() {
   return v;
 }
 
-export function makeGameEntry(lid: string, lname: string, lprice: number): GameCatalogEntry {
-  return { lid, lname, lprice, lbundle: bundleForPrice(lprice), addedAt: new Date().toISOString() };
+export function makeGameEntry(lid: string, lname: string, lprice: number, ltop?: number): GameCatalogEntry {
+  return { lid, lname, lprice, lbundle: bundleForPrice(lprice), ltop, addedAt: new Date().toISOString() };
 }

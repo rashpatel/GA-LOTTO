@@ -116,7 +116,7 @@ export default function MasterlistScreen() {
     if (isNaN(lprice) || lprice <= 0) { Alert.alert("Invalid price"); return; }
     if (isNaN(lbundle) || lbundle <= 0) { Alert.alert("Invalid bundle"); return; }
     setSaving(true);
-    await addUserGame({ lid: selected.game.lid, lname: editName.trim(), lprice, lbundle });
+    await addUserGame({ lid: selected.game.lid, lname: editName.trim(), lprice, lbundle, ltop: selected.game.ltop });
     setSaving(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     closeRecord();
@@ -244,6 +244,7 @@ export default function MasterlistScreen() {
             <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 240 }]} numberOfLines={1}>Lname</Text>
             <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 70 }]} numberOfLines={1}>Lprice</Text>
             <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 80 }]} numberOfLines={1}>Lbundle</Text>
+            <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 100 }]} numberOfLines={1}>Top prize</Text>
             <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 150 }]} numberOfLines={1}>Timestamp</Text>
             <Text style={[styles.head, fs.cell, { color: colors.primaryForeground, width: 70 }]} numberOfLines={1}>Source</Text>
           </View>
@@ -265,6 +266,9 @@ export default function MasterlistScreen() {
                   <Text style={[styles.cell, fs.cell, { color: colors.foreground, width: 240 }]} numberOfLines={1}>{g.lname}</Text>
                   <Text style={[styles.cell, fs.cell, { color: colors.foreground, width: 70 }]} numberOfLines={1}>${g.lprice}</Text>
                   <Text style={[styles.cell, fs.cell, { color: colors.foreground, width: 80 }]} numberOfLines={1}>{g.lbundle}</Text>
+                  <Text style={[styles.cell, fs.cell, { color: colors.foreground, width: 100 }]} numberOfLines={1}>
+                    {g.ltop ? `$${g.ltop.toLocaleString()}` : "—"}
+                  </Text>
                   <Text style={[styles.cell, { color: colors.mutedForeground, width: 150, fontSize: 10, fontFamily: "Inter_400Regular", paddingHorizontal: 4 }]} numberOfLines={1}>
                     {g.addedAt ? fmtTs(g.addedAt) : "—"}
                   </Text>
@@ -433,6 +437,15 @@ export default function MasterlistScreen() {
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
+
+              {selected?.game.ltop ? (
+                <View style={styles.fieldRow}>
+                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Top prize</Text>
+                  <View style={[styles.fieldValueBox, { backgroundColor: colors.secondary, borderColor: colors.border, borderRadius: 6 }]}>
+                    <Text style={[styles.fieldValue, { color: colors.foreground }]}>${selected.game.ltop.toLocaleString()}</Text>
+                  </View>
+                </View>
+              ) : null}
 
               {/* Timestamp (read-only) */}
               <View style={styles.fieldRow}>

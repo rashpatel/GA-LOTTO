@@ -3,20 +3,22 @@ export type GameCatalogEntry = {
   lname: string;
   lprice: number;
   lbundle: number;
+  ltop?: number;
   addedAt?: string;
 };
 
+// Pack sizes published by Georgia Lottery for each ticket price.
 export const PRICE_TO_BUNDLE: Record<number, number> = {
   1: 300,
-  2: 200,
+  2: 150,
   3: 100,
-  5: 80,
-  10: 50,
-  15: 40,
-  20: 30,
-  25: 30,
-  30: 20,
-  50: 10,
+  5: 60,
+  10: 30,
+  15: 20,
+  20: 15,
+  25: 12,
+  30: 10,
+  50: 18,
 };
 
 export const VALID_PRICES = [1, 2, 3, 5, 10, 15, 20, 25, 30, 50] as const;
@@ -26,6 +28,39 @@ export function bundleForPrice(price: number): number {
 }
 
 const gameCatalog: Record<string, GameCatalogEntry> = {
+  "1940": { lid: "1940", lname: "LUCKY 7 RED TRIPLER", lprice: 30, lbundle: 10, ltop: 700000 },
+  "1932": { lid: "1932", lname: "My Lucky JUMBO BUCKS", lprice: 2, lbundle: 150, ltop: 40000 },
+  "1931": { lid: "1931", lname: "SILVER PLAY", lprice: 10, lbundle: 30, ltop: 1000000 },
+  "1930": { lid: "1930", lname: "MONEY GRAB", lprice: 5, lbundle: 60, ltop: 300000 },
+  "1929": { lid: "1929", lname: "Cheers 2027", lprice: 3, lbundle: 100, ltop: 20027 },
+  "1928": { lid: "1928", lname: "ZANY 8s", lprice: 2, lbundle: 150, ltop: 30000 },
+  "1927": { lid: "1927", lname: "CASH SCRATCH FEVER", lprice: 5, lbundle: 60, ltop: 400000 },
+  "1921": { lid: "1921", lname: "$500,000 HOLLYWOOD RICHES", lprice: 10, lbundle: 30, ltop: 500000 },
+  "1919": { lid: "1919", lname: "QUICK WINS", lprice: 2, lbundle: 150, ltop: 100 },
+  "1918": { lid: "1918", lname: "100X Merry MONEY", lprice: 20, lbundle: 15, ltop: 2000000 },
+  "1917": { lid: "1917", lname: "50X Merry MONEY", lprice: 10, lbundle: 30, ltop: 750000 },
+  "1916": { lid: "1916", lname: "Holiday $500s", lprice: 5, lbundle: 60, ltop: 500 },
+  "1915": { lid: "1915", lname: "NATIONAL LAMPOON'S CHRISTMAS V", lprice: 3, lbundle: 100, ltop: 150000 },
+  "1914": { lid: "1914", lname: "Holiday $100s", lprice: 2, lbundle: 150, ltop: 100 },
+  "1911": { lid: "1911", lname: "30X BINGO MULTIPLIER", lprice: 3, lbundle: 100, ltop: 130000 },
+  "1910": { lid: "1910", lname: "JUMBO BREW BUCKS", lprice: 2, lbundle: 150, ltop: 25000 },
+  "1909": { lid: "1909", lname: "200X THE MONEY", lprice: 25, lbundle: 12, ltop: 10000 },
+  "1908": { lid: "1908", lname: "BULLDOG BUCKS", lprice: 5, lbundle: 60, ltop: 300000 },
+  "1907": { lid: "1907", lname: "100Xtra", lprice: 20, lbundle: 15, ltop: 2000000 },
+  "1906": { lid: "1906", lname: "50Xtra", lprice: 10, lbundle: 30, ltop: 1000000 },
+  "1905": { lid: "1905", lname: "25Xtra", lprice: 5, lbundle: 60, ltop: 500000 },
+  "1904": { lid: "1904", lname: "15Xtra", lprice: 2, lbundle: 150, ltop: 30000 },
+  "1903": { lid: "1903", lname: "$600 CASH IN HAND", lprice: 10, lbundle: 30, ltop: 600 },
+  "1901": { lid: "1901", lname: "DOUBLE Your LUCK", lprice: 20, lbundle: 15, ltop: 2000000 },
+  "1900": { lid: "1900", lname: "MYSTERY BOX GIVEAWAY", lprice: 10, lbundle: 30, ltop: 500000 },
+  "1899": { lid: "1899", lname: "LUCKY 7s", lprice: 5, lbundle: 60, ltop: 477777 },
+  "1898": { lid: "1898", lname: "CROSSWORD", lprice: 3, lbundle: 100, ltop: 130000 },
+  "1866": { lid: "1866", lname: "THE BIG $5 TICKET", lprice: 5, lbundle: 60, ltop: 400000 },
+  "1852": { lid: "1852", lname: "$2,000,000 SPECTACULAR", lprice: 20, lbundle: 15, ltop: 2000000 },
+  "1851": { lid: "1851", lname: "Lucky Bucks", lprice: 2, lbundle: 150, ltop: 30000 },
+  "1505": { lid: "1505", lname: "$1,000 STACKED", lprice: 10, lbundle: 30, ltop: 1000000 },
+  "1422": { lid: "1422", lname: "50X THE MONEY", lprice: 10, lbundle: 30, ltop: 100000 },
+  "1417": { lid: "1417", lname: "5X THE MONEY", lprice: 1, lbundle: 300, ltop: 10000 },
   "1902": { lid: "1902", lname: "KICK 'n CASH", lprice: 2, lbundle: 200 },
   "1897": { lid: "1897", lname: "BONUS STAR MILLIONS", lprice: 10, lbundle: 50 },
   "1894": { lid: "1894", lname: "HIT $1,000", lprice: 20, lbundle: 30 },
